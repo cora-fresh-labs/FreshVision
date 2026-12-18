@@ -49,6 +49,7 @@ targets:
         NSBluetoothAlwaysUsageDescription: FreshVision uses Bluetooth to connect to your Meta glasses.
         NSCameraUsageDescription: FreshVision uses the camera to tell you whether fruit is worth buying.
         NSMicrophoneUsageDescription: FreshVision uses the microphone when you start a scan from Meta glasses.
+        API_ANALYZE_URL: $(API_ANALYZE_URL)
         SUPABASE_ANON_KEY: $(SUPABASE_ANON_KEY)
         SUPABASE_URL: $(SUPABASE_URL)
         UIBackgroundModes:

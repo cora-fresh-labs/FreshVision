@@ -3,11 +3,23 @@ import Foundation
 struct AppConfiguration: Sendable {
   let supabaseURL: URL?
   let supabaseAnonKey: String
+  /// Optional direct analysis endpoint (standalone /api/analyze). When set, scans are analyzed there
+  /// and Supabase is only used for sync, feedback and speech when it is configured.
+  var analyzeURL: URL? = nil
   static let live = AppConfiguration(
     supabaseURL: (Bundle.main.object(forInfoDictionaryKey: "SUPABASE_URL") as? String).flatMap(
       URL.init),
-    supabaseAnonKey: Bundle.main.object(forInfoDictionaryKey: "SUPABASE_ANON_KEY") as? String ?? ""
+    supabaseAnonKey: Bundle.main.object(forInfoDictionaryKey: "SUPABASE_ANON_KEY") as? String ?? "",
+    analyzeURL: (Bundle.main.object(forInfoDictionaryKey: "API_ANALYZE_URL") as? String)
+      .flatMap { $0.isEmpty ? nil : URL(string: $0) }
   )
+  /// True when a direct HTTPS analysis endpoint is configured.
+  var usesStandaloneAnalysis: Bool {
+    guard let analyzeURL, analyzeURL.scheme == "https", analyzeURL.host != nil,
+      analyzeURL.user == nil, analyzeURL.password == nil
+    else { return false }
+    return true
+  }
   var isConfigured: Bool {
     guard supabaseURL?.scheme == "https", supabaseURL?.host != nil,
       !supabaseAnonKey.isEmpty, !supabaseAnonKey.contains("public-anon"),

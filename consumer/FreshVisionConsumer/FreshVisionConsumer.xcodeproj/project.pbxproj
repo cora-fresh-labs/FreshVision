@@ -32,6 +32,7 @@
 		C0369EE925944910E1725187 /* FreshVisionMigrationPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F58496832A575E11920131A /* FreshVisionMigrationPlan.swift */; };
 		D898F888F8465ABEBA781064 /* ScanRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A06CC6816CF347011B4B18E /* ScanRecord.swift */; };
 		DBEB1875CE7085EC2521C595 /* DeviceIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = F78E5B0884CAEA09367AD943 /* DeviceIdentity.swift */; };
+		E006E3089C4411F5826309C2 /* StandaloneAnalyzeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3B7D90F90513C580DC8903B /* StandaloneAnalyzeTests.swift */; };
 		F656A85511EFDC6D85D4099D /* ScanController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AE41A4338FFD7D0A162CDA9 /* ScanController.swift */; };
 /* End PBXBuildFile section */
 
@@ -72,6 +73,7 @@
 		DD3288CF89DF880AD58C30DA /* Defaults.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Defaults.xcconfig; sourceTree = "<group>"; };
 		E644345DC544E89C68855B53 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		EE67CD20F668B68B8D26D056 /* IPhoneCameraSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPhoneCameraSource.swift; sourceTree = "<group>"; };
+		F3B7D90F90513C580DC8903B /* StandaloneAnalyzeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StandaloneAnalyzeTests.swift; sourceTree = "<group>"; };
 		F78E5B0884CAEA09367AD943 /* DeviceIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceIdentity.swift; sourceTree = "<group>"; };
 		FBA28B9A54AA16FEFC28B9D8 /* FreshVisionConsumer.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FreshVisionConsumer.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -111,6 +113,7 @@
 			children = (
 				40502BC4164743BCB96B7FC2 /* BetaFlowTests.swift */,
 				3CFF918854C6CCFE062551A5 /* FruitModelsTests.swift */,
+				F3B7D90F90513C580DC8903B /* StandaloneAnalyzeTests.swift */,
 				77BB7B792C40CB0259A01382 /* Fixtures */,
 			);
 			path = FreshVisionConsumerTests;
@@ -355,6 +358,7 @@
 			files = (
 				955E5B1CA00F1D869455F3E4 /* BetaFlowTests.swift in Sources */,
 				4BDDF448CAB54D7B7DAE1D91 /* FruitModelsTests.swift in Sources */,
+				E006E3089C4411F5826309C2 /* StandaloneAnalyzeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

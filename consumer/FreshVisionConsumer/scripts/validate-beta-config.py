@@ -6,7 +6,17 @@ import os
 import sys
 from urllib.parse import urlparse
 
+
+def https_ok(value):
+    url = urlparse(value)
+    return url.scheme == "https" and bool(url.hostname) and not url.username and not url.password
+
+
 if os.environ.get("CONFIGURATION") != "Release":
+    sys.exit(0)
+
+# Standalone analysis mode: a valid HTTPS API_ANALYZE_URL is enough; no Supabase key needed.
+if https_ok(os.environ.get("API_ANALYZE_URL", "").strip()):
     sys.exit(0)
 
 url = urlparse(os.environ.get("SUPABASE_URL", ""))
@@ -21,5 +31,5 @@ if key.count(".") == 2:
     except (ValueError, TypeError):
         public = False
 if not valid or not public:
-    print("error: FreshVision Release needs the approved HTTPS backend URL and public client key in Config/Secrets.xcconfig. Provider and service keys must stay server-side.")
+    print("error: FreshVision Release needs the approved HTTPS backend URL and public client key, or a valid HTTPS API_ANALYZE_URL, in Config/Secrets.xcconfig. Provider and service keys must stay server-side.")
     sys.exit(1)
