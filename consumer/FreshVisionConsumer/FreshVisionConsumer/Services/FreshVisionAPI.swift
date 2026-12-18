@@ -72,6 +72,9 @@ actor FreshVisionAPI {
   func analyze(scanID: UUID, imageData: Data, source: CaptureSource) async throws
     -> FruitAnalysisResponse
   {
+    if configuration.usesStandaloneAnalysis, let url = configuration.analyzeURL {
+      return try await analyzeStandalone(url: url, imageData: imageData)
+    }
     struct Payload: Encodable {
       let scanId: UUID
       let imageBase64, captureSource: String
@@ -114,6 +117,37 @@ actor FreshVisionAPI {
     return data
   }
 
+  /// POST { image, mimeType } to the standalone endpoint. No API key is sent; the server holds it.
+  private func analyzeStandalone(url: URL, imageData: Data) async throws -> FruitAnalysisResponse {
+    var request = URLRequest(url: url)
+    request.httpMethod = "POST"
+    request.httpBody = try encoder.encode(StandaloneAnalyzeRequest(imageData: imageData))
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.setValue("application/json", forHTTPHeaderField: "Accept")
+    do {
+      let (data, response) = try await session.data(for: request)
+      guard let http = response as? HTTPURLResponse else {
+        throw FreshVisionAPIError.invalidResponse
+      }
+      guard (200..<300).contains(http.statusCode) else {
+        throw FreshVisionAPIError.serverMessage(
+          (try? decoder.decode(APIErrorBody.self, from: data).error)
+            ?? "FreshVision couldn’t finish that scan.")
+      }
+      guard let value = try? decoder.decode(StandaloneAnalyzeResponse.self, from: data) else {
+        throw FreshVisionAPIError.invalidResponse
+      }
+      return value.analysis
+    } catch let error as URLError where error.code == .timedOut {
+      throw FreshVisionAPIError.timedOut
+    } catch let error as URLError where error.code == .notConnectedToInternet
+      || error.code == .networkConnectionLost || error.code == .cannotConnectToHost
+    {
+      throw FreshVisionAPIError.serverMessage(
+        "You’re offline. Your photo is saved. Try again when connected.")
+    }
+  }
+
   private func post<P: Encodable, R: Decodable>(_ function: String, _ payload: P) async throws -> R
   {
     guard configuration.isConfigured, let url = configuration.functionURL(function) else {
@@ -153,3 +187,78 @@ actor FreshVisionAPI {
 
 private struct EmptyResponse: Decodable {}
 private struct APIErrorBody: Decodable { let error: String }
+
+/// Request body for the standalone analysis endpoint: POST { image, mimeType }.
+struct StandaloneAnalyzeRequest: Encodable, Equatable {
+  let image: String
+  let mimeType: String
+  init(imageData: Data, mimeType: String = "image/jpeg") {
+    image = imageData.base64EncodedString()
+    self.mimeType = mimeType
+  }
+}
+
+/// Response from the standalone analysis endpoint.
+/// Success: { produce, score, confidence, verdict, details, tip, shelfLife }. Errors: { error }.
+struct StandaloneAnalyzeResponse: Decodable, Equatable {
+  let produce: String
+  let score: String
+  let confidence: Double
+  let verdict: String
+  let details: String
+  let tip: String
+  let shelfLife: String
+
+  enum CodingKeys: String, CodingKey {
+    case produce, score, confidence, verdict, details, tip, shelfLife
+  }
+
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    produce = try c.decodeIfPresent(String.self, forKey: .produce) ?? "Unknown"
+    score = (try c.decodeIfPresent(String.self, forKey: .score) ?? "fair").lowercased()
+    confidence = min(1, max(0, try c.decodeIfPresent(Double.self, forKey: .confidence) ?? 0))
+    verdict = try c.decodeIfPresent(String.self, forKey: .verdict) ?? ""
+    details = try c.decodeIfPresent(String.self, forKey: .details) ?? ""
+    tip = try c.decodeIfPresent(String.self, forKey: .tip) ?? ""
+    shelfLife = try c.decodeIfPresent(String.self, forKey: .shelfLife) ?? ""
+  }
+
+  /// Maps the standalone quality score onto the consumer scan result.
+  /// The standalone service scores quality, not ripeness, so excellent/good map to a buy,
+  /// fair to buy soon, and poor to skip. Unknown or zero-confidence produce becomes no fruit.
+  var analysis: FruitAnalysisResponse {
+    let name = produce.trimmingCharacters(in: .whitespacesAndNewlines)
+    let lower = name.lowercased()
+    if lower.isEmpty || lower == "unknown" || confidence <= 0 {
+      return FruitAnalysisResponse(
+        supported: false, fruit: nil, verdict: nil,
+        reason: verdict.isEmpty ? "No produce detected in frame." : verdict,
+        issue: .noFruit, confidence: confidence)
+    }
+    let fruit = Self.fruitKind(for: lower)
+    let mapped: FruitVerdict
+    switch score {
+    case "excellent", "good": mapped = .readyNow
+    case "poor": mapped = .damaged
+    default: mapped = .ripeSoon
+    }
+    var parts = [verdict, details, tip].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+      .filter { !$0.isEmpty }
+    if !shelfLife.isEmpty && shelfLife != "--" { parts.append("Shelf life: \(shelfLife).") }
+    if fruit == nil { parts.insert(name, at: 0) }
+    return FruitAnalysisResponse(
+      supported: fruit != nil, fruit: fruit, verdict: mapped,
+      reason: parts.joined(separator: " "), issue: nil, confidence: confidence)
+  }
+
+  static func fruitKind(for lower: String) -> FruitKind? {
+    if lower.contains("pineapple") { return nil }
+    if lower.contains("strawberr") { return .strawberries }
+    if lower.contains("banana") { return .banana }
+    if lower.contains("grape") { return .grapes }
+    if lower.contains("avocado") { return .avocado }
+    if lower.contains("apple") { return .apple }
+    return nil
+  }
+}
