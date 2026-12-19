@@ -121,7 +121,7 @@ final class BetaFlowTests: XCTestCase {
   }
 
   @MainActor
-  func testBackendAudioPlaysAndStopReleasesPlayback() async throws {
+  func testOnDeviceVoicePlaysAndStopReleasesPlayback() async throws {
     let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "playback-tone", withExtension: "mp3"))
     let data = try Data(contentsOf: url)
     let body = try JSONSerialization.data(withJSONObject: [
@@ -129,11 +129,11 @@ final class BetaFlowTests: XCTestCase {
     ])
     FixtureProtocol.handler = { _ in (200, body) }
     let speaker = VerdictSpeaker()
-    speaker.speak(scanID: UUID(), api: api())
+    speaker.speakText("Buy, ready now. Banana. Good colour.", interrupt: true)
     for _ in 0..<100 where !speaker.isPlaying && speaker.message == nil {
       try await Task.sleep(for: .milliseconds(10))
     }
-    XCTAssertTrue(speaker.isPlaying, "Synthetic tone fixture should reach the actual AVAudioPlayer")
+    XCTAssertTrue(speaker.isPlaying, "On-device voice should start speaking the verdict")
     XCTAssertNil(speaker.message)
     speaker.stop()
     XCTAssertFalse(speaker.isPlaying)

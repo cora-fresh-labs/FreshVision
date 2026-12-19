@@ -36,6 +36,10 @@ struct RootView: View {
         liveGrader: liveGrader,
         capture: { Task { await controller.scan(using: phone, glasses: glasses) } },
         toggleLive: { liveGrader.toggle(frameProvider: liveFrameProvider) },
+        toggleVoice: {
+          controller.speaker.isVoiceEnabled.toggle()
+          if controller.speaker.isVoiceEnabled { controller.speaker.resetLiveMemory() }
+        },
         history: { showHistory = true },
         glasses: { showGlasses = true },
         selectedPhoto: $selectedPhoto
@@ -57,6 +61,9 @@ struct RootView: View {
     .animation(.spring(response: 0.42, dampingFraction: 0.86), value: controller.phase)
     .task {
       controller.attach(context)
+      liveGrader.onGrade = { [weak speaker = controller.speaker] grade in
+        speaker?.considerLive(grade)
+      }
       await phone.start()
       syncLiveGrading()
     }
@@ -168,8 +175,24 @@ struct RootView: View {
 private struct CameraChrome: View {
   @ObservedObject var controller: ScanController
   @ObservedObject var liveGrader: LiveGradingController
-  let capture, toggleLive, history, glasses: () -> Void
+  @ObservedObject private var speaker: VerdictSpeaker
+  let capture, toggleLive, toggleVoice, history, glasses: () -> Void
   @Binding var selectedPhoto: PhotosPickerItem?
+
+  init(controller: ScanController, liveGrader: LiveGradingController,
+       capture: @escaping () -> Void, toggleLive: @escaping () -> Void,
+       toggleVoice: @escaping () -> Void, history: @escaping () -> Void,
+       glasses: @escaping () -> Void, selectedPhoto: Binding<PhotosPickerItem?>) {
+    self.controller = controller
+    self.liveGrader = liveGrader
+    self.speaker = controller.speaker
+    self.capture = capture
+    self.toggleLive = toggleLive
+    self.toggleVoice = toggleVoice
+    self.history = history
+    self.glasses = glasses
+    self._selectedPhoto = selectedPhoto
+  }
 
   private var reticleColor: Color {
     guard liveGrader.isEnabled, let grade = liveGrader.latestGrade else {
@@ -210,6 +233,15 @@ private struct CameraChrome: View {
           .background(.ultraThinMaterial, in: Capsule())
         }
         .accessibilityLabel(liveGrader.isEnabled ? "Pause live grading" : "Resume live grading")
+
+        Button(action: toggleVoice) {
+          Image(systemName: speaker.isVoiceEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
+            .font(.system(size: 17, weight: .bold))
+            .frame(width: 40, height: 40)
+            .background(.ultraThinMaterial, in: Circle())
+        }
+        .foregroundStyle(speaker.isVoiceEnabled ? FVColor.lime : FVColor.cream.opacity(0.6))
+        .accessibilityLabel(speaker.isVoiceEnabled ? "Turn voice off" : "Turn voice on")
 
         Button(action: glasses) {
           Image(systemName: "eyeglasses").font(.system(size: 19, weight: .bold)).frame(

@@ -6,6 +6,8 @@ final class LiveGradingController: ObservableObject {
   @Published private(set) var isScanning = false
   @Published private(set) var latestGrade: LiveGradeResult?
   @Published private(set) var statusNote: String?
+  /// Called with every successful live grade so the voice readout can decide whether to speak.
+  var onGrade: (@MainActor (LiveGradeResult) -> Void)?
 
   private let api: FreshVisionAPI
   private let cadence: Duration
@@ -46,6 +48,7 @@ final class LiveGradingController: ObservableObject {
             if !Task.isCancelled {
               self.latestGrade = grade
               self.statusNote = nil
+              self.onGrade?(grade)
             }
           } catch is CancellationError {
             self.inFlight = false

@@ -97,9 +97,8 @@ final class ScanController: ObservableObject {
   }
   func speak(_ scan: ScanRecord) async {
     guard scan.verdict != nil, !scan.pendingDeletion else { return }
-    if scan.scanSyncedAt == nil { await syncScan(scan) }
-    guard activeScan?.id == scan.id, phase == .result else { return }
-    speaker.speak(scanID: scan.id, api: api)
+    // On-device voice: no server upload needed, so it works without Supabase and offline.
+    speaker.speakScan(scan)
   }
   func image(for scan: ScanRecord) -> UIImage? {
     guard let path = images?.url(for: scan.imageFilename).path else { return nil }

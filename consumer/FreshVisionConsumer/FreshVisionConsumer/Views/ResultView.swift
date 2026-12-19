@@ -64,7 +64,7 @@ private struct VerdictVoiceControl: View {
         if speaker.isLoading || speaker.isPlaying { speaker.stop() }
         else { Task { await controller.speak(scan) } }
       } label: {
-        Label(speaker.isLoading ? "Loading Emma" : speaker.isPlaying ? "Stop Emma" : "Hear Emma",
+        Label(speaker.isPlaying ? "Stop voice" : "Hear verdict",
               systemImage: speaker.isPlaying ? "stop.circle.fill" : "speaker.wave.2.fill")
       }.foregroundStyle(FVColor.lime).font(.headline)
       if let message = speaker.message {

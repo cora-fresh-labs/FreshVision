@@ -134,6 +134,12 @@ final class IPhoneCameraSource: NSObject, ObservableObject {
 private final class CameraPipeline: @unchecked Sendable {
   let session = AVCaptureSession()
   let output = AVCapturePhotoOutput()
+
+  init() {
+    // Keep the camera from reconfiguring (and possibly silencing) the app audio session
+    // that spoken verdicts use.
+    session.automaticallyConfiguresApplicationAudioSession = false
+  }
   let videoOutput = AVCaptureVideoDataOutput()
   let queue = DispatchQueue(label: "com.cora.freshvision.camera")
   let videoQueue = DispatchQueue(label: "com.cora.freshvision.camera.video", qos: .userInitiated)
