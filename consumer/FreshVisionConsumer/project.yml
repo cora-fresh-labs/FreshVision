@@ -32,6 +32,8 @@ targets:
       path: FreshVisionConsumer/Info.plist
       properties:
         CFBundleDisplayName: FreshVision
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleURLTypes:
           - CFBundleTypeRole: Editor
             CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
