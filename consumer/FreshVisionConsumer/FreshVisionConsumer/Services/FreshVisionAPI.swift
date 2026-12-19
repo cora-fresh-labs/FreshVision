@@ -73,7 +73,7 @@ actor FreshVisionAPI {
     -> FruitAnalysisResponse
   {
     if configuration.usesStandaloneAnalysis, let url = configuration.analyzeURL {
-      return try await analyzeStandalone(url: url, imageData: imageData)
+      return try await analyzeStandalone(url: url, imageData: imageData).analysis
     }
     struct Payload: Encodable {
       let scanId: UUID
@@ -84,6 +84,15 @@ actor FreshVisionAPI {
       Payload(
         scanId: scanID, imageBase64: imageData.base64EncodedString(), captureSource: source.rawValue
       ))
+  }
+
+  func analyzeLive(imageData: Data) async throws -> LiveGradeResult {
+    if configuration.usesStandaloneAnalysis, let url = configuration.analyzeURL {
+      let reply = try await analyzeStandalone(url: url, imageData: imageData, mode: "live", timeout: 10)
+      return LiveGradeResult(standalone: reply)
+    }
+    let response = try await analyze(scanID: UUID(), imageData: imageData, source: .iPhone)
+    return LiveGradeResult(analysis: response)
   }
 
   func syncScan(_ scan: ScanSyncPayload, imageData: Data) async throws {
@@ -118,10 +127,16 @@ actor FreshVisionAPI {
   }
 
   /// POST { image, mimeType } to the standalone endpoint. No API key is sent; the server holds it.
-  private func analyzeStandalone(url: URL, imageData: Data) async throws -> FruitAnalysisResponse {
+  private func analyzeStandalone(
+    url: URL,
+    imageData: Data,
+    mode: String? = nil,
+    timeout: TimeInterval = 15
+  ) async throws -> StandaloneAnalyzeResponse {
     var request = URLRequest(url: url)
     request.httpMethod = "POST"
-    request.httpBody = try encoder.encode(StandaloneAnalyzeRequest(imageData: imageData))
+    request.timeoutInterval = timeout
+    request.httpBody = try encoder.encode(StandaloneAnalyzeRequest(imageData: imageData, mode: mode))
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue("application/json", forHTTPHeaderField: "Accept")
     do {
@@ -137,7 +152,7 @@ actor FreshVisionAPI {
       guard let value = try? decoder.decode(StandaloneAnalyzeResponse.self, from: data) else {
         throw FreshVisionAPIError.invalidResponse
       }
-      return value.analysis
+      return value
     } catch let error as URLError where error.code == .timedOut {
       throw FreshVisionAPIError.timedOut
     } catch let error as URLError where error.code == .notConnectedToInternet
@@ -192,9 +207,11 @@ private struct APIErrorBody: Decodable { let error: String }
 struct StandaloneAnalyzeRequest: Encodable, Equatable {
   let image: String
   let mimeType: String
-  init(imageData: Data, mimeType: String = "image/jpeg") {
+  let mode: String?
+  init(imageData: Data, mimeType: String = "image/jpeg", mode: String? = nil) {
     image = imageData.base64EncodedString()
     self.mimeType = mimeType
+    self.mode = mode
   }
 }
 
